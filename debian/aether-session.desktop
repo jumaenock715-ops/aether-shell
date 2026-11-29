@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Aether
+Comment=Project Aether OS desktop
+Exec=/usr/bin/aether-shell
+Type=Application
+DesktopNames=Aether
