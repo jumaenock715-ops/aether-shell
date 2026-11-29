@@ -76,6 +76,25 @@ QStringList expandExec(const QString &exec, const QString &name,
     return result;
 }
 
+QString applicationCategory(const QStringList &categories)
+{
+    // Prefer specific menu categories over broad XDG umbrella categories.
+    static const QStringList priority = {
+        "Development", "Education", "Game", "Graphics", "Network",
+        "Office", "AudioVideo", "Science", "Settings", "System",
+        "Utility", "文"
+    };
+    for (const QString &category : priority)
+        if (categories.contains(category)) {
+            if (category == "Game") return "Games";
+            if (category == "Network") return "Internet";
+            if (category == "AudioVideo") return "Multimedia";
+            if (category == "Utility") return "Accessories";
+            return category;
+        }
+    return "Other";
+}
+
 bool executableAvailable(const QString &command)
 {
     if (command.isEmpty()) return true;
@@ -95,6 +114,7 @@ void AppCatalog::reload()
     m_desktopFiles.clear();
     m_names.clear();
     m_icons.clear();
+    m_categories.clear();
     m_workingDirectories.clear();
     m_terminal.clear();
     m_dbusActivatable.clear();
@@ -149,7 +169,11 @@ void AppCatalog::reload()
             entry["appId"] = desktopId;
             entry["desktopId"] = desktopId;
             entry["name"] = name;
+            const QStringList categories = desktopList(values.value("Categories"));
+            const QString category = applicationCategory(categories);
             entry["icon"] = icon;
+            entry["categories"] = categories;
+            entry["category"] = category;
             entry["kind"] = "system";
             entry["tint"] = QColor::fromHsl(qHash(name) % 360, 150, 120).name();
             found.append(entry);
@@ -158,6 +182,7 @@ void AppCatalog::reload()
             m_desktopFiles.insert(desktopId, filePath);
             m_names.insert(desktopId, name);
             m_icons.insert(desktopId, icon);
+            m_categories.insert(desktopId, category);
             m_workingDirectories.insert(desktopId, values.value("Path"));
             m_terminal.insert(desktopId, values.value("Terminal") == "true");
             m_dbusActivatable.insert(desktopId, values.value("DBusActivatable") == "true");
