@@ -31,6 +31,7 @@ dpkg-deb --build "$PKG_DIR" "$LIVE_DIR/config/packages.chroot/aether-shell.deb"
 cp "$ROOT/debian/package-list.chroot" "$LIVE_DIR/config/package-lists/aether.list.chroot"
 install -m 0644 "$ROOT/debian/aether-session.desktop" "$LIVE_DIR/config/includes.chroot/usr/share/aether/aether-session.desktop"
 install -m 0644 "$ROOT/debian/99-aether-live.conf" "$LIVE_DIR/config/includes.chroot/usr/share/aether/99-aether-live.conf"
+install -m 0644 "$ROOT/debian/aether-installer.desktop" "$LIVE_DIR/config/includes.chroot/usr/share/applications/aether-installer.desktop"
 install -m 0755 "$ROOT/debian/aether-live-config.hook.chroot" "$LIVE_DIR/config/hooks/normal/0100-aether-live-config.hook.chroot"
 
 cd "$LIVE_DIR"
