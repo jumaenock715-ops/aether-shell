@@ -3,7 +3,7 @@ import QtQuick
 Item {
     id: root
     property int page: 0
-    readonly property var pages: ["Appearance", "Display", "Network", "About"]
+    readonly property var pages: ["Appearance", "Display", "Network", "Notifications", "About"]
     readonly property var accents: ["#6D4AFF", "#14B8D4", "#3DDC97", "#FF5C7A", "#FFB020"]
 
     Rectangle {
@@ -84,9 +84,35 @@ Item {
             Text { text: System.network && System.network.available ? (System.network.activeSsid.length ? "Connected to " + System.network.activeSsid : "Not connected") : "NetworkManager is unavailable."; color: Theme.textDim; font.pixelSize: 12 }
         }
 
+
+        // Notifications
+        Column {
+            visible: root.page === 3; spacing: 18; width: parent.width
+            Text { text: "Notifications"; color: Theme.text; font.pixelSize: 18; font.bold: true }
+            Row {
+                spacing: 16
+                Text { text: "Allow notifications"; color: Theme.text; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                Toggle {
+                    checked: System.notificationsEnabled
+                    onToggled: (v) => SystemBridge.preferences.notificationsEnabled = v
+                }
+            }
+            Row {
+                spacing: 16
+                Text { text: "Do not disturb"; color: Theme.text; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                Toggle { checked: System.dnd; onToggled: (v) => System.dnd = v }
+            }
+            Text {
+                width: parent.width
+                text: "Notification history is saved on this device. Do not disturb suppresses pop-up banners while keeping notifications in the notification centre."
+                wrapMode: Text.WordWrap
+                color: Theme.textDim; font.pixelSize: 12
+            }
+        }
+
         // About
         Column {
-            visible: root.page === 3; spacing: 10; width: parent.width
+            visible: root.page === 4; spacing: 10; width: parent.width
             Text { text: "About"; color: Theme.text; font.pixelSize: 18; font.bold: true }
             Text { text: "Aether Shell 0.1 (prototype)"; color: Theme.text; font.pixelSize: 14 }
             Text { text: "Qt " + Qt.platform.os + " build"; color: Theme.textDim; font.pixelSize: 12 }
