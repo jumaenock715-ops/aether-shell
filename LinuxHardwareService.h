@@ -36,6 +36,8 @@ class LinuxHardwareService final : public QObject
     Q_PROPERTY(QVariantList audioOutputPorts READ audioOutputPorts NOTIFY audioDevicesChanged)
     Q_PROPERTY(QString audioOutputPort READ audioOutputPort NOTIFY audioDevicesChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
+    Q_PROPERTY(bool powerActionPending READ powerActionPending NOTIFY powerActionChanged)
+    Q_PROPERTY(QString powerActionName READ powerActionName NOTIFY powerActionChanged)
 
 public:
     explicit LinuxHardwareService(QObject *parent = nullptr);
@@ -64,6 +66,8 @@ public:
     QVariantList audioOutputPorts() const { return m_audioOutputPorts; }
     QString audioOutputPort() const { return m_audioOutputPort; }
     QString lastError() const { return m_lastError; }
+    bool powerActionPending() const { return m_powerActionPending; }
+    QString powerActionName() const { return m_powerActionName; }
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setBluetoothPowered(bool enabled);
@@ -97,6 +101,7 @@ signals:
     void audioDevicesChanged();
     void lastErrorChanged();
     void operationFinished(bool success, const QString &message);
+    void powerActionChanged();
 
 private:
     bool run(const QString &program, const QStringList &arguments,
@@ -107,6 +112,7 @@ private:
     void processBluetoothPairingOutput(const QString &output);
     void finishBluetoothPairing(bool success, const QString &message);
     void setError(const QString &message);
+    void requestPowerAction(const QString &action, const QString &displayName);
     bool m_bluetoothAvailable = false;
     bool m_bluetoothPowered = false;
     bool m_bluetoothScanning = false;
@@ -137,4 +143,7 @@ private:
     QVariantList m_audioOutputPorts;
     QString m_audioOutputPort;
     QString m_lastError;
+    QProcess *m_powerActionProcess = nullptr;
+    bool m_powerActionPending = false;
+    QString m_powerActionName;
 };
