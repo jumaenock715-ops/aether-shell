@@ -36,7 +36,7 @@ SoftwareManager::SoftwareManager(QObject *parent) : QObject(parent),
             for (const QString &line : lines) {
                 const QStringList fields = line.split('\t');
                 if (fields.size() == 2 && fields.at(1).trimmed() == "installed")
-                    installed.insert(fields.at(0).trimmed());
+                    installed.insert(fields.at(0).trimmed().section(QLatin1Char(58), 0, 0));
             }
             for (int i = 0; i < m_packages.size(); ++i) {
                 QVariantMap item = m_packages.at(i).toMap();
