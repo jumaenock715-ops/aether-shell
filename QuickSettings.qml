@@ -12,8 +12,12 @@ Item {
         width: Math.min(390, root.width - 24); height: Math.min(col.implicitHeight + 40, root.height - Theme.barHeight - 24)
         x: root.width - width - 12
         y: Theme.barHeight + 8
-        radius: 26
+        radius: Theme.panelRadius
         color: Theme.launcherGlass; border.color: Theme.border
+        opacity: root.visible ? 1 : 0
+        scale: root.visible ? 1 : 0.97
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+        Behavior on scale { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
         MouseArea { anchors.fill: parent }
 
         Column {
