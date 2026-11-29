@@ -117,6 +117,7 @@ Item {
                                 required property string name
                                 required property color tint
                                 required property string icon
+                                required property string kind
                                 width: 92; height: 100
                                 Rectangle {
                                     anchors.fill: parent
@@ -143,7 +144,7 @@ Item {
                                 MouseArea {
                                     id: recentArea; anchors.fill: parent
                                     hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.launch({appId: appId, name: name, tint: tint, icon: icon, kind: "builtin"})
+                                    onClicked: root.launch({appId: appId, name: name, tint: tint, icon: icon, kind: kind})
                                 }
                             }
                         }
