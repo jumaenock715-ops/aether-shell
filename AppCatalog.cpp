@@ -5,6 +5,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QTimer>
 #include <QIcon>
 #include <QLocale>
 #include <QProcess>
@@ -14,7 +15,45 @@
 #include <QTextStream>
 #include <algorithm>
 
-AppCatalog::AppCatalog(QObject *parent) : QObject(parent) {}
+AppCatalog::AppCatalog(QObject *parent) : QObject(parent),
+    m_watcher(new QFileSystemWatcher(this)),
+    m_reloadDebounce(new QTimer(this)),
+    m_periodicRefresh(new QTimer(this))
+{
+    m_reloadDebounce->setSingleShot(true);
+    m_reloadDebounce->setInterval(500);
+    m_periodicRefresh->setInterval(30000);
+
+    connect(m_watcher, &QFileSystemWatcher::directoryChanged,
+            this, &AppCatalog::scheduleReload);
+    connect(m_watcher, &QFileSystemWatcher::fileChanged,
+            this, &AppCatalog::scheduleReload);
+    connect(m_reloadDebounce, &QTimer::timeout, this, &AppCatalog::reload);
+    connect(m_periodicRefresh, &QTimer::timeout, this, &AppCatalog::reload);
+
+    reload();
+    m_periodicRefresh->start();
+}
+
+void AppCatalog::scheduleReload()
+{
+    // Package managers often generate several filesystem events per install.
+    // Debouncing turns that burst into one catalogue refresh.
+    m_reloadDebounce->start();
+}
+
+void AppCatalog::updateWatches(const QStringList &directories, const QStringList &files)
+{
+    const QStringList oldDirectories = m_watcher->directories();
+    const QStringList oldFiles = m_watcher->files();
+    if (!oldDirectories.isEmpty()) m_watcher->removePaths(oldDirectories);
+    if (!oldFiles.isEmpty()) m_watcher->removePaths(oldFiles);
+
+    // Rebuild watches after each scan: package managers may replace desktop
+    // files atomically, remove watched files, or create new nested app folders.
+    if (!directories.isEmpty()) m_watcher->addPaths(directories);
+    if (!files.isEmpty()) m_watcher->addPaths(files);
+}
 
 namespace {
 QString desktopValue(const QHash<QString, QString> &values, const QString &key)
@@ -108,6 +147,8 @@ bool executableAvailable(const QString &command)
 void AppCatalog::reload()
 {
     QSet<QString> seen;
+    QSet<QString> watchedDirectories;
+    QStringList watchedFiles;
     QVector<QVariantMap> found;
 
     m_exec.clear();
@@ -125,12 +166,19 @@ void AppCatalog::reload()
     for (const QString &rootPath : roots) {
         const QDir root(rootPath);
         if (!root.exists()) continue;
+        watchedDirectories.insert(root.absolutePath());
+
+        QDirIterator directoryIt(rootPath, QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks,
+                                 QDirIterator::Subdirectories);
+        while (directoryIt.hasNext())
+            watchedDirectories.insert(QFileInfo(directoryIt.next()).absoluteFilePath());
 
         QDirIterator it(rootPath, {"*.desktop"},
                         QDir::Files | QDir::Readable | QDir::NoSymLinks,
                         QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QString filePath = it.next();
+            watchedFiles.append(QFileInfo(filePath).absoluteFilePath());
             QString relative = root.relativeFilePath(filePath);
             relative.replace('/', '-');
             const QString desktopId = relative;
@@ -193,9 +241,14 @@ void AppCatalog::reload()
         return a["name"].toString().compare(b["name"].toString(), Qt::CaseInsensitive) < 0;
     });
 
-    m_apps.clear();
-    for (const QVariantMap &entry : std::as_const(found)) m_apps.append(entry);
-    emit appsChanged();
+    updateWatches(watchedDirectories.values(), watchedFiles);
+
+    QVariantList updatedApps;
+    for (const QVariantMap &entry : std::as_const(found)) updatedApps.append(entry);
+    if (updatedApps != m_apps) {
+        m_apps = updatedApps;
+        emit appsChanged();
+    }
 }
 
 bool AppCatalog::launch(const QString &desktopId)
