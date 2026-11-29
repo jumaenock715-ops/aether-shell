@@ -115,10 +115,18 @@ Item {
                         width: parent.width
                         height: 30
                         echoMode: TextInput.Normal
-                        placeholderText: "Bluetooth PIN / passkey"
                         color: Theme.text
                         leftPadding: 8
                         verticalAlignment: TextInput.AlignVCenter
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: bluetoothPin.text.length === 0
+                            text: "Bluetooth PIN / passkey"
+                            color: Theme.textDim
+                            font.pixelSize: 11
+                        }
                         Rectangle { anchors.fill: parent; z: -1; radius: 6; color: Theme.surface; border.color: Theme.border }
                     }
                     Row {
