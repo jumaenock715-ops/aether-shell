@@ -100,7 +100,7 @@ Item {
             Row {
                 spacing: 16
                 Text { text: "Do not disturb"; color: Theme.text; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                Toggle { checked: System.dnd; onToggled: (v) => System.dnd = v }
+                Toggle { checked: System.dnd; onToggled: (v) => SystemBridge.preferences.doNotDisturb = v }
             }
             Text {
                 width: parent.width
