@@ -54,5 +54,5 @@ test -n "$ISO"
 test -s "$ISO"
 mkdir -p "$ROOT/dist"
 cp "$ISO" "$ROOT/dist/aether-os-amd64.iso"
-sha256sum "$ROOT/dist/aether-os-amd64.iso" > "$ROOT/dist/aether-os-amd64.iso.sha256"
+(cd "$ROOT/dist" && sha256sum aether-os-amd64.iso > aether-os-amd64.iso.sha256)
 ls -lh "$ROOT/dist"
