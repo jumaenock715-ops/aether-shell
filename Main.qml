@@ -15,6 +15,20 @@ Window {
     property int topZ: 1
 
     ListModel { id: windows }
+    ListModel { id: recentApps }
+
+    function recordRecent(app) {
+        if (!app || !app.appId) return
+        for (var i = recentApps.count - 1; i >= 0; --i)
+            if (recentApps.get(i).appId === app.appId) recentApps.remove(i)
+        recentApps.insert(0, {
+            appId: app.appId,
+            name: app.name || app.appId,
+            tint: app.tint || Theme.accent,
+            icon: app.icon || ""
+        })
+        while (recentApps.count > 6) recentApps.remove(recentApps.count - 1)
+    }
 
     readonly property var openIds: {
         var n = windows.count, r = []
@@ -30,6 +44,7 @@ Window {
     }
 
     function launchApp(app) {
+        recordRecent(app)
         const appName = (app.name || "").toLowerCase()
         if (app.appId === "settings" || appName === "settings" || appName === "system settings") {
             openApp("settings")
@@ -49,6 +64,7 @@ Window {
     function openApp(appId) {
         var app = Apps.byId(appId)
         if (!app) return
+        recordRecent(app)
         closePopups()
         for (var i = 0; i < windows.count; i++) {
             if (windows.get(i).appId === appId) {
@@ -131,6 +147,7 @@ Window {
         anchors { fill: parent; topMargin: Theme.barHeight }
         z: 1500
         visible: win.launcherOpen
+        recentApps: recentApps
         onLaunch: (app) => win.launchApp(app)
         onCloseRequested: win.launcherOpen = false
     }
