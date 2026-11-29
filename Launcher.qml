@@ -10,7 +10,7 @@ Item {
         return a.name.toLowerCase().indexOf(query.toLowerCase()) >= 0
     })
 
-    onVisibleChanged: if (visible) { query = ""; search.text = ""; search.forceActiveFocus() }
+    onVisibleChanged: if (visible) { AppCatalog.reload(); query = ""; search.text = ""; search.forceActiveFocus() }
 
     // Scrim
     Rectangle {
