@@ -227,8 +227,16 @@ Item {
                     id: hiddenSsid
                     width: parent.width; height: 30
                     visible: root.hiddenNetwork
-                    placeholderText: "Network name (SSID)"
                     color: Theme.text; leftPadding: 8
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: hiddenSsid.text.length === 0
+                        text: "Network name (SSID)"
+                        color: Theme.textDim
+                        font.pixelSize: 11
+                    }
                     verticalAlignment: TextInput.AlignVCenter
                     Rectangle { anchors.fill: parent; z: -1; radius: 6; color: Theme.surface; border.color: Theme.border }
                 }
@@ -242,8 +250,16 @@ Item {
                     id: enterpriseUsername
                     width: parent.width; height: 30
                     visible: root.enterpriseNetwork && (root.hiddenNetwork || root.selectedSsid.length > 0)
-                    placeholderText: "Enterprise username / identity"
                     color: Theme.text; leftPadding: 8
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: enterpriseUsername.text.length === 0
+                        text: "Enterprise username / identity"
+                        color: Theme.textDim
+                        font.pixelSize: 11
+                    }
                     verticalAlignment: TextInput.AlignVCenter
                     Rectangle { anchors.fill: parent; z: -1; radius: 6; color: Theme.surface; border.color: Theme.border }
                 }
@@ -258,8 +274,16 @@ Item {
                                  return true;
                              })())
                     echoMode: TextInput.Password
-                    placeholderText: root.enterpriseNetwork ? "Enterprise password" : "Wi-Fi password"
                     color: Theme.text; leftPadding: 8
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: wifiPassword.text.length === 0
+                        text: root.enterpriseNetwork ? "Enterprise password" : "Wi-Fi password"
+                        color: Theme.textDim
+                        font.pixelSize: 11
+                    }
                     verticalAlignment: TextInput.AlignVCenter
                     Rectangle { anchors.fill: parent; z: -1; radius: 6; color: Theme.surface; border.color: Theme.border }
                 }
