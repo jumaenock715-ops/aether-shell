@@ -25,7 +25,8 @@ Window {
             appId: app.appId,
             name: app.name || app.appId,
             tint: app.tint || Theme.accent,
-            icon: app.icon || ""
+            icon: app.icon || "",
+            kind: app.kind || "builtin"
         })
         while (recentApps.count > 6) recentApps.remove(recentApps.count - 1)
     }
