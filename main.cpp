@@ -7,6 +7,7 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    app.setOrganizationName("Aether");
     app.setApplicationName("Aether Shell");
 
     AppCatalog catalog;
