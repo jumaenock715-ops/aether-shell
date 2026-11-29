@@ -1,9 +1,10 @@
 #pragma once
 #include <QObject>
+#include <QHash>
 #include <QVariantList>
 #include <QQuickImageProvider>
 
-// Discovers installed applications from XDG .desktop files and launches them.
+// Discovers and launches applications described by XDG desktop-entry files.
 class AppCatalog : public QObject
 {
     Q_OBJECT
@@ -21,9 +22,14 @@ signals:
     void appsChanged();
 
 private:
-    struct Entry { QString id, name, icon, exec; };
     QVariantList m_apps;
-    QHash<QString, QString> m_exec;   // desktop id -> cleaned Exec line
+    QHash<QString, QString> m_exec;
+    QHash<QString, QString> m_desktopFiles;
+    QHash<QString, QString> m_names;
+    QHash<QString, QString> m_icons;
+    QHash<QString, QString> m_workingDirectories;
+    QHash<QString, bool> m_terminal;
+    QHash<QString, bool> m_dbusActivatable;
 };
 
 // Serves icons by theme name or absolute path: image://aethericon/<name>
