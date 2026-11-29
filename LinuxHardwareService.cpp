@@ -66,6 +66,39 @@ QString commandOutput(const QString &program, const QStringList &args, int timeo
 
 LinuxHardwareService::LinuxHardwareService(QObject *parent) : QObject(parent)
 {
+    m_powerActionProcess = new QProcess(this);
+    connect(m_powerActionProcess,
+            QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
+        const QString output = QString::fromUtf8(m_powerActionProcess->readAllStandardOutput()).trimmed()
+            + QLatin1Char('\n')
+            + QString::fromUtf8(m_powerActionProcess->readAllStandardError()).trimmed();
+        const QString action = m_powerActionName;
+        m_powerActionPending = false;
+        m_powerActionName.clear();
+        emit powerActionChanged();
+        if (exitStatus != QProcess::NormalExit || exitCode != 0) {
+            const QString detail = output.isEmpty()
+                ? QStringLiteral("systemctl rejected the %1 request. Check systemd and the active polkit session.").arg(action)
+                : output;
+            setError(detail);
+            emit operationFinished(false, detail);
+            return;
+        }
+        setError({});
+        emit operationFinished(true, QStringLiteral("%1 request accepted by systemd.").arg(action));
+    });
+    connect(m_powerActionProcess, &QProcess::errorOccurred, this,
+            [this](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart || !m_powerActionPending) return;
+        const QString action = m_powerActionName;
+        const QString detail = QStringLiteral("Could not start systemctl for %1. Ensure systemd is installed and available.").arg(action);
+        m_powerActionPending = false;
+        m_powerActionName.clear();
+        emit powerActionChanged();
+        setError(detail);
+        emit operationFinished(false, detail);
+    });
     m_bluetoothScanProcess = new QProcess(this);
     connect(m_bluetoothScanProcess,
             QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
@@ -764,18 +797,34 @@ void LinuxHardwareService::setMuted(bool muted)
          muted ? QStringLiteral("1") : QStringLiteral("0")},
         muted ? QStringLiteral("Audio muted") : QStringLiteral("Audio unmuted"));
 }
+void LinuxHardwareService::requestPowerAction(const QString &action, const QString &displayName)
+{
+    if (m_powerActionPending) {
+        const QString detail = QStringLiteral("A %1 request is already being processed.").arg(m_powerActionName);
+        setError(detail);
+        emit operationFinished(false, detail);
+        return;
+    }
+
+    m_powerActionPending = true;
+    m_powerActionName = displayName;
+    emit powerActionChanged();
+    setError({});
+    m_powerActionProcess->start(QStringLiteral("systemctl"),
+                                {QStringLiteral("--no-block"), action});
+}
+
 void LinuxHardwareService::suspend()
 {
-    if (!QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("suspend")}))
-        setError(QStringLiteral("Could not request suspend. Check systemd and polkit permissions."));
+    requestPowerAction(QStringLiteral("suspend"), QStringLiteral("Suspend"));
 }
+
 void LinuxHardwareService::restart()
 {
-    if (!QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")}))
-        setError(QStringLiteral("Could not request restart. Check systemd and polkit permissions."));
+    requestPowerAction(QStringLiteral("reboot"), QStringLiteral("Restart"));
 }
+
 void LinuxHardwareService::shutdown()
 {
-    if (!QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff")}))
-        setError(QStringLiteral("Could not request shutdown. Check systemd and polkit permissions."));
+    requestPowerAction(QStringLiteral("poweroff"), QStringLiteral("Shut down"));
 }
