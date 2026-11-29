@@ -133,6 +133,13 @@ Window {
         onCloseRequested: win.notifOpen = false
     }
 
+    Connections {
+        target: SystemBridge.notifications
+        function onNotificationReceived(appName, summary, body) {
+            Notifications.push(summary.length ? summary : appName, body)
+        }
+    }
+
     // Toast
     Rectangle {
         id: toast
@@ -157,7 +164,7 @@ Window {
     Connections {
         target: Notifications
         function onPushed(title, body) {
-            if (System.dnd || win.notifOpen) return
+            if (System.dnd || win.notifOpen || !System.notificationsEnabled) return
             toast.heading = title; toast.message = body
             toast.opacity = 1; toastTimer.restart()
         }
