@@ -2,7 +2,7 @@
 
 NotificationService::NotificationService(QObject *parent) : QObject(parent)
 {
-    const QDBusConnection bus = QDBusConnection::sessionBus();
+    QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return;
     if (!bus.registerService(QStringLiteral("org.freedesktop.Notifications"))) return;
     m_available = bus.registerObject(
