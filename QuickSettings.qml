@@ -6,6 +6,7 @@ Item {
     property string selectedSsid: ""
     property bool hiddenNetwork: false
     property bool enterpriseNetwork: false
+    property string requestedPowerAction: ""
 
     MouseArea { anchors.fill: parent; onClicked: root.closeRequested() }
 
@@ -380,9 +381,61 @@ Item {
                 }
                 Row {
                     spacing: 12
-                    Text { text: "Suspend"; color: Theme.accent; MouseArea { anchors.fill: parent; onClicked: if (System.hardware) System.hardware.suspend() } }
-                    Text { text: "Restart"; color: Theme.accent; MouseArea { anchors.fill: parent; onClicked: if (System.hardware) System.hardware.restart() } }
-                    Text { text: "Shut down"; color: Theme.accent; MouseArea { anchors.fill: parent; onClicked: if (System.hardware) System.hardware.shutdown() } }
+                    opacity: System.hardware && System.hardware.powerActionPending ? 0.45 : 1
+                    Text {
+                        text: "Suspend"
+                        color: Theme.accent
+                        MouseArea { anchors.fill: parent; enabled: System.hardware && !System.hardware.powerActionPending; onClicked: root.requestedPowerAction = "suspend" }
+                    }
+                    Text {
+                        text: "Restart"
+                        color: Theme.accent
+                        MouseArea { anchors.fill: parent; enabled: System.hardware && !System.hardware.powerActionPending; onClicked: root.requestedPowerAction = "restart" }
+                    }
+                    Text {
+                        text: "Shut down"
+                        color: Theme.accent
+                        MouseArea { anchors.fill: parent; enabled: System.hardware && !System.hardware.powerActionPending; onClicked: root.requestedPowerAction = "shutdown" }
+                    }
+                }
+                Row {
+                    visible: root.requestedPowerAction.length > 0
+                    spacing: 10
+                    Text {
+                        text: root.requestedPowerAction === "suspend" ? "Suspend this device?"
+                              : root.requestedPowerAction === "restart" ? "Restart this device?"
+                              : "Shut down this device?"
+                        color: Theme.text
+                        font.pixelSize: 11
+                    }
+                    Text {
+                        text: "Confirm"
+                        color: Theme.accent
+                        font.pixelSize: 11
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                if (System.hardware) {
+                                    if (root.requestedPowerAction === "suspend") System.hardware.suspend()
+                                    else if (root.requestedPowerAction === "restart") System.hardware.restart()
+                                    else if (root.requestedPowerAction === "shutdown") System.hardware.shutdown()
+                                }
+                                root.requestedPowerAction = ""
+                            }
+                        }
+                    }
+                    Text {
+                        text: "Cancel"
+                        color: Theme.textDim
+                        font.pixelSize: 11
+                        MouseArea { anchors.fill: parent; onClicked: root.requestedPowerAction = "" }
+                    }
+                }
+                Text {
+                    visible: System.hardware && System.hardware.powerActionPending
+                    text: "Requesting " + System.hardware.powerActionName + "…"
+                    color: Theme.textDim
+                    font.pixelSize: 10
                 }
             }
 
