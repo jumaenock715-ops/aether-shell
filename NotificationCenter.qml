@@ -12,8 +12,12 @@ Item {
         x: root.width - width - 12
         y: Theme.barHeight + 8
         height: root.height - y - 100
-        radius: 26
+        radius: Theme.panelRadius
         color: Theme.launcherGlass; border.color: Theme.border
+        opacity: root.visible ? 1 : 0
+        scale: root.visible ? 1 : 0.97
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+        Behavior on scale { NumberAnimation { duration: Theme.animMs; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }
 
