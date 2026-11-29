@@ -25,16 +25,16 @@ SoftwareManager::SoftwareManager(QObject *parent) : QObject(parent),
             }
             finishSearch(output);
             const QString dpkg = QStandardPaths::findExecutable("dpkg-query");
-            start(dpkg, {"-W", "-f=${binary:Package}\\t${db:Status-Status}\\n"},
+            start(dpkg, {"-W", "-f=${binary:Package}\t${db:Status-Status}\n"},
                   Operation::Installed);
             return;
         }
 
         if (completed == Operation::Installed) {
             QSet<QString> installed;
-            const QStringList lines = output.split('\\n', Qt::SkipEmptyParts);
+            const QStringList lines = output.split('\n', Qt::SkipEmptyParts);
             for (const QString &line : lines) {
-                const QStringList fields = line.split('\\t');
+                const QStringList fields = line.split('\t');
                 if (fields.size() == 2 && fields.at(1).trimmed() == "installed")
                     installed.insert(fields.at(0).trimmed());
             }
@@ -125,7 +125,7 @@ void SoftwareManager::search(const QString &query)
 void SoftwareManager::finishSearch(const QString &output)
 {
     m_packages.clear();
-    const QStringList lines = output.split('\\n', Qt::SkipEmptyParts);
+    const QStringList lines = output.split('\n', Qt::SkipEmptyParts);
     for (const QString &line : lines) {
         const int separator = line.indexOf(" - ");
         if (separator <= 0) continue;
