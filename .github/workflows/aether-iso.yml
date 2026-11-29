@@ -33,6 +33,10 @@ jobs:
               chmod +x debian/build-live-iso.sh
               debian/build-live-iso.sh
             '
+      - name: Install ISO verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso file
       - name: Verify ISO structure and checksum
         run: |
           test -s dist/aether-os-amd64.iso
