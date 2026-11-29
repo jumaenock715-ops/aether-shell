@@ -19,6 +19,7 @@ Item {
         if (app.appId === "media") return "Multimedia"
         if (app.appId === "notes") return "Office"
         if (app.appId === "settings") return "Settings"
+        if (app.appId === "software") return "System"
         if (app.appId === "terminal" || app.appId === "android") return "System"
         return "Accessories"
     }
