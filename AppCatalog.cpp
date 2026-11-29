@@ -2,8 +2,11 @@
 
 #include <QColor>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QIcon>
+#include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
@@ -13,62 +16,151 @@
 
 AppCatalog::AppCatalog(QObject *parent) : QObject(parent) {}
 
-static QString stripFieldCodes(QString exec)
+namespace {
+QString desktopValue(const QHash<QString, QString> &values, const QString &key)
 {
-    exec.replace("%%", "\x01");
-    exec.remove(QRegularExpression("%[fFuUdDnNickvm]"));
-    exec.replace("\x01", "%");
-    return exec.trimmed();
+    const QString locale = QLocale::system().name();
+    const QString language = locale.section('_', 0, 0);
+    const QString localized = values.value(key + '[' + locale + ']');
+    if (!localized.isEmpty()) return localized;
+    const QString languageOnly = values.value(key + '[' + language + ']');
+    return languageOnly.isEmpty() ? values.value(key) : languageOnly;
+}
+
+QStringList desktopList(const QString &value)
+{
+    QStringList result = value.split(';', Qt::SkipEmptyParts);
+    for (QString &item : result) item = item.trimmed();
+    return result;
+}
+
+bool desktopEntryVisible(const QHash<QString, QString> &values)
+{
+    if (values.value("NoDisplay") == "true" || values.value("Hidden") == "true")
+        return false;
+
+    const QStringList currentDesktops =
+        qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(':', Qt::SkipEmptyParts);
+    const QStringList onlyShowIn = desktopList(values.value("OnlyShowIn"));
+    const QStringList notShowIn = desktopList(values.value("NotShowIn"));
+
+    if (!onlyShowIn.isEmpty()) {
+        bool matches = false;
+        for (const QString &desktop : currentDesktops)
+            if (onlyShowIn.contains(desktop)) { matches = true; break; }
+        if (!matches) return false;
+    }
+    for (const QString &desktop : currentDesktops)
+        if (notShowIn.contains(desktop)) return false;
+    return true;
+}
+
+QStringList expandExec(const QString &exec, const QString &name,
+                       const QString &icon, const QString &desktopFile)
+{
+    QStringList source = QProcess::splitCommand(exec);
+    QStringList result;
+    for (QString argument : source) {
+        if (argument == "%i") {
+            if (!icon.isEmpty()) result << "--icon" << icon;
+            continue;
+        }
+        argument.replace("%%", "\x01");
+        argument.replace("%c", name);
+        argument.replace("%k", desktopFile);
+        // File/URL arguments are supplied by a file manager, not by the launcher.
+        argument.remove(QRegularExpression("%[fFuUdDnNickvm]"));
+        argument.replace("\x01", "%");
+        if (!argument.isEmpty()) result.append(argument);
+    }
+    return result;
+}
+
+bool executableAvailable(const QString &command)
+{
+    if (command.isEmpty()) return true;
+    const QFileInfo info(command);
+    if (info.isAbsolute() || command.contains('/'))
+        return info.exists() && info.isExecutable();
+    return !QStandardPaths::findExecutable(command).isEmpty();
+}
 }
 
 void AppCatalog::reload()
 {
     QSet<QString> seen;
     QVector<QVariantMap> found;
+
     m_exec.clear();
+    m_desktopFiles.clear();
+    m_names.clear();
+    m_icons.clear();
+    m_workingDirectories.clear();
+    m_terminal.clear();
+    m_dbusActivatable.clear();
 
-    const QStringList dirs = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
-    for (const QString &dirPath : dirs) {
-        QDir dir(dirPath);
-        const QStringList files = dir.entryList({"*.desktop"}, QDir::Files);
-        for (const QString &fileName : files) {
-            const QString desktopId = fileName;
-            if (seen.contains(desktopId)) continue;   // earlier dirs take priority
+    // QStandardPaths returns application roots in precedence order. Desktop IDs
+    // are relative paths with '/' replaced by '-', not merely file basenames.
+    const QStringList roots = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    for (const QString &rootPath : roots) {
+        const QDir root(rootPath);
+        if (!root.exists()) continue;
 
-            QFile f(dir.filePath(fileName));
-            if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
+        QDirIterator it(rootPath, {"*.desktop"},
+                        QDir::Files | QDir::Readable | QDir::NoSymLinks,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString filePath = it.next();
+            QString relative = root.relativeFilePath(filePath);
+            relative.replace('/', '-');
+            const QString desktopId = relative;
+            if (seen.contains(desktopId)) continue;
+            seen.insert(desktopId); // Hidden entries also mask lower-priority copies.
 
-            QTextStream in(&f);
-            bool inEntry = false;
-            QString name, icon, exec, type;
-            bool hidden = false;
-            while (!in.atEnd()) {
-                const QString line = in.readLine().trimmed();
-                if (line.startsWith('[')) { inEntry = (line == "[Desktop Entry]"); continue; }
-                if (!inEntry || line.isEmpty() || line.startsWith('#')) continue;
-                const int eq = line.indexOf('=');
-                if (eq <= 0) continue;
-                const QString key = line.left(eq).trimmed();
-                const QString val = line.mid(eq + 1).trimmed();
-                if (key == "Name") name = val;
-                else if (key == "Icon") icon = val;
-                else if (key == "Exec") exec = val;
-                else if (key == "Type") type = val;
-                else if ((key == "NoDisplay" || key == "Hidden" || key == "Terminal") && val == "true") hidden = true;
+            QFile file(filePath);
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
+
+            QTextStream stream(&file);
+            QHash<QString, QString> values;
+            bool inDesktopEntry = false;
+            while (!stream.atEnd()) {
+                const QString line = stream.readLine().trimmed();
+                if (line.startsWith('[')) {
+                    inDesktopEntry = (line == "[Desktop Entry]");
+                    continue;
+                }
+                if (!inDesktopEntry || line.isEmpty() || line.startsWith('#')) continue;
+                const int equals = line.indexOf('=');
+                if (equals <= 0) continue;
+                values.insert(line.left(equals).trimmed(), line.mid(equals + 1).trimmed());
             }
 
-            seen.insert(desktopId);
-            if (type != "Application" || hidden || name.isEmpty() || exec.isEmpty()) continue;
+            if (values.value("Type") != "Application" || !desktopEntryVisible(values))
+                continue;
 
-            QVariantMap e;
-            e["appId"] = desktopId;
-            e["desktopId"] = desktopId;
-            e["name"] = name;
-            e["icon"] = icon;
-            e["kind"] = "system";
-            e["tint"] = QColor::fromHsl(qHash(name) % 360, 150, 120).name();
-            found.append(e);
-            m_exec.insert(desktopId, stripFieldCodes(exec));
+            const QString name = desktopValue(values, "Name");
+            const QString exec = values.value("Exec");
+            const QString icon = values.value("Icon");
+            if (name.isEmpty() || (exec.isEmpty() && values.value("DBusActivatable") != "true"))
+                continue;
+            if (!executableAvailable(values.value("TryExec"))) continue;
+
+            QVariantMap entry;
+            entry["appId"] = desktopId;
+            entry["desktopId"] = desktopId;
+            entry["name"] = name;
+            entry["icon"] = icon;
+            entry["kind"] = "system";
+            entry["tint"] = QColor::fromHsl(qHash(name) % 360, 150, 120).name();
+            found.append(entry);
+
+            m_exec.insert(desktopId, exec);
+            m_desktopFiles.insert(desktopId, filePath);
+            m_names.insert(desktopId, name);
+            m_icons.insert(desktopId, icon);
+            m_workingDirectories.insert(desktopId, values.value("Path"));
+            m_terminal.insert(desktopId, values.value("Terminal") == "true");
+            m_dbusActivatable.insert(desktopId, values.value("DBusActivatable") == "true");
         }
     }
 
@@ -77,26 +169,59 @@ void AppCatalog::reload()
     });
 
     m_apps.clear();
-    for (const QVariantMap &e : std::as_const(found)) m_apps.append(e);
+    for (const QVariantMap &entry : std::as_const(found)) m_apps.append(entry);
     emit appsChanged();
 }
 
 bool AppCatalog::launch(const QString &desktopId)
 {
-    const QString exec = m_exec.value(desktopId);
-    if (exec.isEmpty()) return false;
-    QStringList parts = QProcess::splitCommand(exec);
-    if (parts.isEmpty()) return false;
-    const QString program = parts.takeFirst();
-    return QProcess::startDetached(program, parts);
+    if (!m_desktopFiles.contains(desktopId)) return false;
+
+    const QString desktopFile = m_desktopFiles.value(desktopId);
+    const QString workingDirectory = m_workingDirectories.value(desktopId);
+
+    // Use GIO for D-Bus-activatable desktop entries when available. If GIO
+    // is absent, fall back to Exec so the launcher remains usable on lean systems.
+    if (m_dbusActivatable.value(desktopId)) {
+        const QString gio = QStandardPaths::findExecutable("gio");
+        if (!gio.isEmpty())
+            return QProcess::startDetached(gio, {"launch", desktopFile}, workingDirectory);
+    }
+
+    QStringList arguments = expandExec(m_exec.value(desktopId),
+                                      m_names.value(desktopId),
+                                      m_icons.value(desktopId), desktopFile);
+    if (arguments.isEmpty()) return false;
+    const QString program = arguments.takeFirst();
+
+    if (m_terminal.value(desktopId)) {
+        const QStringList terminals = {
+            "x-terminal-emulator", "konsole", "gnome-terminal", "xfce4-terminal", "xterm"
+        };
+        for (const QString &terminal : terminals) {
+            const QString executable = QStandardPaths::findExecutable(terminal);
+            if (executable.isEmpty()) continue;
+            QStringList terminalArgs;
+            if (terminal == "gnome-terminal") terminalArgs << "--";
+            else if (terminal == "xfce4-terminal") terminalArgs << "--execute";
+            else terminalArgs << "-e";
+            terminalArgs << program;
+            terminalArgs.append(arguments);
+            return QProcess::startDetached(executable, terminalArgs, workingDirectory);
+        }
+        return false;
+    }
+
+    return QProcess::startDetached(program, arguments, workingDirectory);
 }
 
 QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize &requestedSize)
 {
-    const int s = requestedSize.isValid() && requestedSize.width() > 0 ? requestedSize.width() : 128;
+    const int side = requestedSize.isValid() && requestedSize.width() > 0
+        ? requestedSize.width() : 128;
     const QIcon icon = id.startsWith('/') ? QIcon(id) : QIcon::fromTheme(id);
-    if (icon.isNull()) return QPixmap();   // QML falls back to the letter tile
-    const QPixmap pm = icon.pixmap(QSize(s, s));
-    if (size) *size = pm.size();
-    return pm;
+    if (icon.isNull()) return QPixmap();
+    const QPixmap pixmap = icon.pixmap(QSize(side, side));
+    if (size) *size = pixmap.size();
+    return pixmap;
 }
