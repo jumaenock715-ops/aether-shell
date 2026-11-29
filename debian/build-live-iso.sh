@@ -10,6 +10,7 @@ rm -rf "$BUILD_DIR" "$PKG_DIR" "$LIVE_DIR"
 mkdir -p "$BUILD_DIR" "$PKG_DIR/DEBIAN" "$PKG_DIR/usr/bin" \
   "$PKG_DIR/usr/share/aether" "$LIVE_DIR/config/package-lists" \
   "$LIVE_DIR/config/packages.chroot" "$LIVE_DIR/config/includes.chroot/usr/share/aether" \
+  "$LIVE_DIR/config/includes.chroot/usr/share/applications" \
   "$LIVE_DIR/config/hooks/normal"
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release
