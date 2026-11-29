@@ -19,6 +19,8 @@ qt_add_executable(aether-shell
     LinuxHardwareService.h
     SoftwareManager.cpp
     SoftwareManager.h
+    SettingsStore.cpp
+    SettingsStore.h
 )
 
 # Singletons must be flagged before the QML module is created.
