@@ -162,7 +162,7 @@ Item {
             Flickable {
                 id: scroller
                 width: parent.width
-                height: Math.max(100, parent.height - (root.query.length ? 150 : 280))
+                height: Math.max(72, parent.height - (root.query.length ? 190 : 360))
                 clip: true
                 contentWidth: width
                 contentHeight: grid.height
