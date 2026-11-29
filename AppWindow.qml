@@ -13,7 +13,7 @@ Rectangle {
     signal minimizeRequested()
 
     width: 660; height: 440
-    radius: maximized ? 0 : 18
+    radius: maximized ? 0 : Theme.windowRadius
     color: Theme.surfaceStrong
     border.color: focused ? Theme.accent : Theme.border
     border.width: focused ? 2 : 1
