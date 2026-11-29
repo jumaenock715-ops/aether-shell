@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# Configure a dedicated live account. live-config creates the account at boot;
+# LightDM's autologin then starts the Aether desktop session.
+install -d -m 0755 /usr/share/xsessions
+install -m 0644 /usr/share/aether/aether-session.desktop /usr/share/xsessions/aether.desktop
+install -d -m 0755 /etc/lightdm/lightdm.conf.d
+install -m 0644 /usr/share/aether/99-aether-live.conf /etc/lightdm/lightdm.conf.d/99-aether-live.conf
+
+# Make NetworkManager and desktop services available in the live session.
+systemctl enable NetworkManager.service
+systemctl enable lightdm.service
+
+# Ensure the live user is a member of common device-access groups when created.
+# live-config's username is set to "aether" by the live boot parameters.
