@@ -2,8 +2,10 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    property bool dark: true
-    property color accent: "#6D4AFF"
+    property bool dark: SystemBridge.preferences.darkMode
+    onDarkChanged: if (SystemBridge.preferences.darkMode !== dark) SystemBridge.preferences.darkMode = dark
+    property color accent: SystemBridge.preferences.accentColor
+    onAccentChanged: if (SystemBridge.preferences.accentColor !== accent.toString()) SystemBridge.preferences.accentColor = accent.toString()
     readonly property color accent2: "#14B8D4"
 
     readonly property color bg: dark ? "#0B1020" : "#E9ECF8"
