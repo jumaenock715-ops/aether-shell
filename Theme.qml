@@ -17,6 +17,8 @@ QtObject {
     readonly property color textDim: dark ? "#A5AEC1" : "#667085"
 
     readonly property int radius: 18
+    readonly property int panelRadius: 26
+    readonly property int windowRadius: 20
     readonly property int animMs: 190
     readonly property int barHeight: 34
 }
