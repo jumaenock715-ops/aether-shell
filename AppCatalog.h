@@ -27,6 +27,7 @@ private:
     QHash<QString, QString> m_desktopFiles;
     QHash<QString, QString> m_names;
     QHash<QString, QString> m_icons;
+    QHash<QString, QString> m_categories;
     QHash<QString, QString> m_workingDirectories;
     QHash<QString, bool> m_terminal;
     QHash<QString, bool> m_dbusActivatable;
