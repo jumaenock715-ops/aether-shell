@@ -15,24 +15,24 @@ concurrency:
 jobs:
   build-iso:
     runs-on: ubuntu-24.04
-    container:
-      image: debian:trixie
     steps:
-      - name: Install build and image tools
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential cmake pkg-config dpkg-dev live-build debootstrap \
-            xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
-            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
-            qml6-module-qtquick qml6-module-qtquick-controls \
-            qml6-module-qtquick-layouts qml6-module-qtquick-window \
-            qml6-module-qtqml-workerscript
       - uses: actions/checkout@v4
-      - name: Build bootable Debian live installer ISO
+      - name: Build in privileged Debian container
         run: |
-          chmod +x debian/build-live-iso.sh
-          debian/build-live-iso.sh
+          docker run --privileged --rm \
+            -v "$PWD:/workspace" -w /workspace \
+            debian:trixie bash -euxo pipefail -c '
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                build-essential cmake pkg-config dpkg-dev live-build debootstrap \
+                xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+                qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+                qml6-module-qtquick qml6-module-qtquick-controls \
+                qml6-module-qtquick-layouts qml6-module-qtquick-window \
+                qml6-module-qtqml-workerscript
+              chmod +x debian/build-live-iso.sh
+              debian/build-live-iso.sh
+            '
       - name: Verify ISO structure and checksum
         run: |
           test -s dist/aether-os-amd64.iso
