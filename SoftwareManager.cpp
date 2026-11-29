@@ -54,6 +54,7 @@ SoftwareManager::SoftwareManager(QObject *parent) : QObject(parent),
                 setStatus(completed == Operation::Install
                     ? QStringLiteral("Installation completed.")
                     : QStringLiteral("Removal completed."));
+                setBusy(false);
                 refreshSearchResults();
             } else {
                 setStatus(error.isEmpty()
