@@ -2,10 +2,7 @@
 live-boot
 live-config
 live-config-systemd
-live-task-standard
 debian-installer-launcher
-calamares
-calamares-settings-debian
 
 # Graphical session and Aether runtime
 xserver-xorg
@@ -31,4 +28,4 @@ pipewire-pulse
 polkitd
 udisks2
 brightnessctl
-pactl
+pulseaudio-utils
