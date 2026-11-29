@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Install Aether OS
+Comment=Install this live Aether OS system to a computer
+Exec=debian-installer-launcher
+Icon=system-software-install
+Terminal=false
+Type=Application
+Categories=System;
