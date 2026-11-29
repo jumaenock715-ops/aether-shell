@@ -3,6 +3,8 @@
 #include <QHash>
 #include <QVariantList>
 #include <QQuickImageProvider>
+#include <QFileSystemWatcher>
+#include <QTimer>
 
 // Discovers and launches applications described by XDG desktop-entry files.
 class AppCatalog : public QObject
@@ -22,7 +24,13 @@ signals:
     void appsChanged();
 
 private:
+    void scheduleReload();
+    void updateWatches(const QStringList &directories, const QStringList &files);
+
     QVariantList m_apps;
+    QFileSystemWatcher *m_watcher = nullptr;
+    QTimer *m_reloadDebounce = nullptr;
+    QTimer *m_periodicRefresh = nullptr;
     QHash<QString, QString> m_exec;
     QHash<QString, QString> m_desktopFiles;
     QHash<QString, QString> m_names;
