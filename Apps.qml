@@ -9,7 +9,8 @@ QtObject {
         { appId: "terminal", kind: "builtin", name: "Terminal", tint: "#FFB020" },
         { appId: "media", kind: "builtin",    name: "Media",    tint: "#FF5C7A" },
         { appId: "notes", kind: "builtin",    name: "Notes",    tint: "#8B9BFF" },
-        { appId: "settings", kind: "builtin", name: "Settings", tint: "#7A8499" }
+        { appId: "settings", kind: "builtin", name: "Settings", tint: "#7A8499" },
+        { appId: "software", kind: "builtin", name: "Software", tint: "#14B8D4" }
     ]
 
     function byId(appId) {
