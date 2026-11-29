@@ -19,12 +19,22 @@ jobs:
           cmake -B build -S .
           cmake --build build -j
       - name: Click-through demo
-        continue-on-error: true
         run: |
           mkdir -p shots
+          set +e
           AETHER_DEMO_DIR="$PWD/shots" timeout 90 xvfb-run -a -s "-screen 0 1280x800x24" \
-            ./build/aether-shell > run.log 2>&1 || true
-          cat run.log || true
+            ./build/aether-shell > run.log 2>&1
+          demo_status=$?
+          set -e
+          cat run.log
+          if grep -Eiq "failed to load component|Type .* unavailable|Cannot assign to non-existent property|module .* is not installed|ReferenceError|TypeError" run.log; then
+            echo "Qt Quick runtime reported a QML loading or execution error."
+            exit 1
+          fi
+          if [ "$demo_status" -ne 0 ] && [ "$demo_status" -ne 124 ]; then
+            echo "Aether Shell exited unexpectedly with status $demo_status."
+            exit "$demo_status"
+          fi
           ls -la shots
       - uses: actions/upload-artifact@v4
         if: always()
