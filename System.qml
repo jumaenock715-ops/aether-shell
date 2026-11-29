@@ -9,7 +9,7 @@ QtObject {
     readonly property bool wifi: network ? network.wifiEnabled : false
     readonly property var hardware: SystemBridge.hardware
     readonly property bool bluetooth: hardware ? hardware.bluetoothPowered : false
-    property bool dnd: SystemBridge.preferences.doNotDisturb
+    readonly property bool dnd: SystemBridge.preferences.doNotDisturb
     readonly property bool notificationsEnabled: SystemBridge.preferences.notificationsEnabled
     readonly property real brightness: hardware && hardware.brightness >= 0 ? hardware.brightness / 100 : 0
     readonly property int battery: hardware ? hardware.batteryPercent : 0
