@@ -159,7 +159,7 @@ void SoftwareManager::install(const QString &packageName)
         return;
     }
     setStatus(QStringLiteral("Requesting administrator approval to install %1…").arg(packageName));
-    start(pkexec, {aptGet, "-y", "--", "install", packageName}, Operation::Install);
+    start(pkexec, {aptGet, "-y", "install", "--", packageName}, Operation::Install);
 }
 
 void SoftwareManager::remove(const QString &packageName)
@@ -172,5 +172,5 @@ void SoftwareManager::remove(const QString &packageName)
         return;
     }
     setStatus(QStringLiteral("Requesting administrator approval to remove %1…").arg(packageName));
-    start(pkexec, {aptGet, "-y", "--", "remove", packageName}, Operation::Remove);
+    start(pkexec, {aptGet, "-y", "remove", "--", packageName}, Operation::Remove);
 }
