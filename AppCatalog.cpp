@@ -82,7 +82,7 @@ QString applicationCategory(const QStringList &categories)
     static const QStringList priority = {
         "Development", "Education", "Game", "Graphics", "Network",
         "Office", "AudioVideo", "Science", "Settings", "System",
-        "Utility", "文"
+        "Utility"
     };
     for (const QString &category : priority)
         if (categories.contains(category)) {
