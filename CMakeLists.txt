@@ -17,6 +17,8 @@ qt_add_executable(aether-shell
     NetworkService.h
     LinuxHardwareService.cpp
     LinuxHardwareService.h
+    SoftwareManager.cpp
+    SoftwareManager.h
 )
 
 # Singletons must be flagged before the QML module is created.
@@ -44,6 +46,7 @@ qt_add_qml_module(aether-shell
         NotificationCenter.qml
         AppWindow.qml
         SettingsApp.qml
+        SoftwareCenter.qml
         PlaceholderApp.qml
 )
 
