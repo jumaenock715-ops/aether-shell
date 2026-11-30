@@ -1,0 +1,53 @@
+name: Build Aether OS installation ISO
+
+on:
+  push:
+    branches: [release/aether-desktop-iso]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-desktop-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build in privileged Debian container
+        run: |
+          docker run --privileged --rm \
+            -v "$PWD:/workspace" -w /workspace \
+            debian:trixie bash -euxo pipefail -c '
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                build-essential cmake pkg-config dpkg-dev live-build debootstrap \
+                xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+                qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+                qml6-module-qtquick qml6-module-qtquick-controls \
+                qml6-module-qtquick-layouts qml6-module-qtquick-window \
+                qml6-module-qtqml-workerscript
+              chmod +x debian/build-live-iso.sh
+              debian/build-live-iso.sh
+            '
+      - name: Install ISO verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso file
+      - name: Verify ISO structure and checksum
+        run: |
+          test -s dist/aether-os-amd64.iso
+          xorriso -indev dist/aether-os-amd64.iso -report_el_torito plain
+          (cd dist && sha256sum -c aether-os-amd64.iso.sha256)
+          file dist/aether-os-amd64.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aether-os-amd64-iso
+          path: |
+            dist/aether-os-amd64.iso
+            dist/aether-os-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
