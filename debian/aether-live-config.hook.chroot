@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+install -d -m 0755 /usr/share/xsessions
+install -m 0644 /usr/share/aether/aether-session.desktop /usr/share/xsessions/aether.desktop
+install -d -m 0755 /etc/lightdm/lightdm.conf.d
+install -m 0644 /usr/share/aether/99-aether-live.conf /etc/lightdm/lightdm.conf.d/99-aether-live.conf
+
+systemctl enable NetworkManager.service
+systemctl enable lightdm.service
