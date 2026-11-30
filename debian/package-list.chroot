@@ -1,0 +1,31 @@
+# Core live system and boot/install support
+live-boot
+live-config
+live-config-systemd
+debian-installer-launcher
+
+# Graphical session and Aether runtime
+xserver-xorg
+lightdm
+dbus-x11
+qt6-qpa-plugins
+libqt6dbus6
+libqt6qml6
+libqt6quick6
+qml6-module-qtqml
+qml6-module-qtqml-workerscript
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+
+# System services used by Aether integrations
+network-manager
+bluez
+pipewire
+wireplumber
+pipewire-pulse
+polkitd
+udisks2
+brightnessctl
+pulseaudio-utils
