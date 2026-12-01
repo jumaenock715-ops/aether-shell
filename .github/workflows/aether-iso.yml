@@ -3,6 +3,8 @@ name: Build Aether OS installation ISO
 on:
   push:
     branches: [release/aether-desktop-iso]
+  pull_request:
+    branches: [release/aether-desktop-iso]
   workflow_dispatch:
 
 permissions:
